@@ -263,6 +263,7 @@ display every time it starts.
 | **`A fatal error occurred: Failed to connect`** | Hold the boot button while esptool connects. Many boards need this. |
 <!-- /only -->
 | **`Unable to verify flash chip connection`**, with a different reason each time | Add `--no-stub` to the command. It is slower but works with more USB-to-serial chips. The browser flasher retries this way by itself. |
+| **It beeps continuously while flashing** | Expected, and not a fault. The buzzer sits on GPIO 15, which is also MTDO - a strapping pin whose internal pull-up is on after every reset - and the buzzer is active high. So the line is held at its active level for as long as the chip sits in download mode, where no firmware runs to pull it low. It stops when the new firmware boots. Nothing in software can silence the download-mode window; a shorter write is the only lever. |
 | **It starts, but the display stays dark** | The **LED data** pin does not match your hardware, or the brightness is 0. See [Set your wiring](#set-your-wiring). |
 | **It starts, but the hardware behaves strangely** | Watch the serial log. If the saved pin map cannot be used on this chip, the log says so and the clock uses the default pins for its chip. |
 
