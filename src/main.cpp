@@ -299,7 +299,7 @@ void setup() {
   g_engine = &g_runtime->engine();
   g_mirror.begin(g_canvas->width(), g_canvas->height(), g_engine->state().runtime().mirror);
   g_mirror.configure(cfg);
-  g_serial.begin(*g_engine);
+  g_serial.begin(*g_engine, g_canvas->width() * g_canvas->height());
   g_runtime->markSensors(*g_board);
   bootstrap::restoreUserState(*g_engine);
   g_engine->state().runtime().tempDecimals = g_cfg.tempDecimals;
@@ -542,7 +542,11 @@ void loop() {
   probe::begin();
 
   const uint32_t renderStart = displayprobe::start();
-  const bool artnetFrame = g_runtime->render(now, [](Canvas& canvas, int64_t frameMs, void*) {
+  const bool streamFrame = g_runtime->render(now, [](Canvas& canvas, int64_t frameMs, void*) {
+    // Ahead of the provisioning screen, unlike Art-Net: a device that has never seen a network
+    // is exactly the one somebody drives over the cable, and "please configure me" must not sit
+    // on top of the frames they are sending. It comes back when the stream lapses.
+    if (g_serial.paint(canvas, frameMs)) return PlatformFrame::ExternalRate;
     if (g_net.apMode()) {
       render::drawProvisioningScreen(canvas, awtrixFont(), frameMs);
       return PlatformFrame::Rendered;
@@ -565,9 +569,9 @@ void loop() {
     g_system->runPending();
   }
 
-  // An Art-Net sender sets its own frame rate, so back off to a short yield and let the packets
-  // pace the loop instead of the frame budget.
-  if (artnetFrame) {
+  // A streaming sender - Art-Net or serial - sets its own frame rate, so back off to a short yield
+  // and let the arriving frames pace the loop instead of the frame budget.
+  if (streamFrame) {
     delay(5);
   } else {
     paceFrame();
