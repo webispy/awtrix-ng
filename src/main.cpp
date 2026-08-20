@@ -71,6 +71,7 @@
 #include "transport/net/MirrorLink.h"
 #include "transport/net/ScriptHostLink.h"
 #include "transport/net/NetworkService.h"
+#include "transport/serial/SerialApiService.h"
 
 using namespace awtrix;
 
@@ -92,6 +93,7 @@ DiscoveryService g_disco;
 ArtnetService g_artnet;
 MirrorLink g_mirror;
 ScriptHostLink g_scriptHost;
+SerialApiService g_serial;
 #if defined(AWTRIX_SOC_ESP32S3)
 std::unique_ptr<AudioOutEsp32> g_radio;
 #endif
@@ -216,6 +218,9 @@ void setup() {
     digitalWrite(buzzer, LOW);
   }
 
+  // The default RX ring is 256 bytes, which covers 22 ms of traffic at 115200 - less than one
+  // frame period. Has to precede begin().
+  Serial.setRxBufferSize(4096);
   Serial.begin(115200);
   Serial.println();
 
@@ -294,6 +299,7 @@ void setup() {
   g_engine = &g_runtime->engine();
   g_mirror.begin(g_canvas->width(), g_canvas->height(), g_engine->state().runtime().mirror);
   g_mirror.configure(cfg);
+  g_serial.begin(*g_engine);
   g_runtime->markSensors(*g_board);
   bootstrap::restoreUserState(*g_engine);
   g_engine->state().runtime().tempDecimals = g_cfg.tempDecimals;
@@ -511,6 +517,11 @@ void loop() {
   probe::begin();
   g_http.tick();
   probe::report("http", 256);
+  probe::begin();
+  // Unconditional: a command has to land even when something else owns the screen, since turning
+  // the display back on is itself a command.
+  g_serial.pump(now);
+  probe::report("serial", 256);
   probe::begin();
   g_mqtt.tick();
   g_periphery.tick(now);
