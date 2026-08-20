@@ -171,6 +171,7 @@ nav:
       - Conventions: reference/conventions.md
       - HTTP API: reference/http.md
       - MQTT topics: reference/mqtt.md
+      - USB serial control: reference/serial.md
       - App & notification payload: reference/payload.md
       - Visual reference: reference/visuals.md
       - Song text: reference/songs.md
