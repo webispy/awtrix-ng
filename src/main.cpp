@@ -1,5 +1,6 @@
 #include <Arduino.h>
 
+#include <array>
 #include <memory>
 #include <new>
 #include <esp_heap_caps.h>
@@ -300,6 +301,18 @@ void setup() {
   g_mirror.begin(g_canvas->width(), g_canvas->height(), g_engine->state().runtime().mirror);
   g_mirror.configure(cfg);
   g_serial.begin(*g_engine, g_canvas->width() * g_canvas->height());
+  // Button edges for cable clients, by physical position. The router publishes the debounced
+  // state on every change, so the edges fall out of comparing it with the state before.
+  g_engine->state().subscribe([](StateEvent e) {
+    if (e != StateEvent::ButtonsChanged) return;
+    static std::array<bool, 3> before{};
+    static const char* const kNames[3] = {"left", "select", "right"};
+    const std::array<bool, 3> after = g_engine->state().runtime().buttons;
+    const int64_t atMs = monotonicMs();
+    for (int i = 0; i < 3; ++i)
+      if (before[i] != after[i]) g_serial.emitButtonEvent(kNames[i], after[i], atMs);
+    before = after;
+  });
   g_runtime->markSensors(*g_board);
   bootstrap::restoreUserState(*g_engine);
   g_engine->state().runtime().tempDecimals = g_cfg.tempDecimals;
