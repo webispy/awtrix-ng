@@ -19,6 +19,17 @@
 
 ---
 
+> **This is the `serial-control` branch.** On top of upstream AWTRIX NG it adds a USB serial command
+> and framebuffer channel, so a host can drive the panel *and* query its sensors, buttons and
+> display over the cable with no network at all — see
+> [`docs/reference/serial.md`](docs/reference/serial.md). It is the firmware half of a three-part
+> system: [`pixelwire`](https://github.com/webispy/pixelwire) is a host daemon that owns the serial
+> port and composites layers onto the panel, and
+> [`awtrix-agents`](https://github.com/webispy/awtrix-agents) is a Claude Code / Codex plugin that
+> shows coding-agent session state on the panel through pixelwire.
+
+---
+
 AWTRIX NG turns an affordable LED pixel clock into a small display for your home. It shows the
 time and date, the readings of its sensors, and whatever your smart home has to say: the washing
 machine is done, someone is at the door, the train is late. Apps you write run on the clock

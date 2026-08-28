@@ -203,9 +203,12 @@ When the write is done, esptool prints `Hash of data verified.` If it stops earl
 [When it goes wrong](#when-it-goes-wrong).
 
 <!-- only esp32 -->
-!!! warning "Do not use 921600 baud for writing"
-    On a TC001 a write at 921600 baud stops partway. The chip is then half-written and does not
-    start. Repeat the write with `--baud 460800`.
+!!! warning "High baud rates can fail on the TC001 USB bridge"
+    A write at 921600 aborts partway on the USB-serial bridge a TC001 uses. The chip has been
+    erased by then, so it is left half-written and will not boot. Drop to `--baud 460800` - and if
+    that also stalls or resets mid-write, as some TC001 bridges do, fall back to `--baud 115200`.
+    It is slow but reliable on every unit seen; treat it as the safe default when a board's bridge
+    is unknown.
 
 <!-- /only -->
 What happens to your data:
