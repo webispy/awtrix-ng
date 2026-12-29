@@ -9,7 +9,7 @@
 // `core/` for the host. It asserts nothing beyond the render having happened: the fixture is the
 // output, and what checks it lives in the other repository.
 //
-//   pio test -e native -f test_parity
+//   python scripts/test_native.py -R parity && .pio/native-tests/test_parity
 //
 // Lines are `PARITY <case> <width> <height> <rrggbb per pixel, row-major>`.
 
