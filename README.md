@@ -22,11 +22,10 @@
 > **This is the `serial-control` branch.** On top of upstream AWTRIX NG it adds a USB serial command
 > and framebuffer channel, so a host can drive the panel *and* query its sensors, buttons and
 > display over the cable with no network at all — see
-> [`docs/reference/serial.md`](docs/reference/serial.md). It is the firmware half of a three-part
-> system: [`pixelwire`](https://github.com/webispy/pixelwire) is a host daemon that owns the serial
-> port and composites layers onto the panel, and
-> [`awtrix-agents`](https://github.com/webispy/awtrix-agents) is a Claude Code / Codex plugin that
-> shows coding-agent session state on the panel through pixelwire.
+> [`docs/reference/serial.md`](docs/reference/serial.md). It is the firmware half of
+> [RasterMux](https://github.com/webispy/rastermux), whose `rastermuxd` daemon owns the serial
+> port and composites layers onto the panel, and whose Claude Code / Codex plugin shows
+> coding-agent session state there.
 
 ---
 

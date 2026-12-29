@@ -270,7 +270,7 @@ the error. Send one full frame and the two agree again. Waiting for the hundred-
 too late, which is why this notice exists.
 
 A sender that only ever sends full frames can ignore it: the next frame repaints everything anyway.
-`pixelwired` sends one every three seconds regardless, which is what bounds how long a pixel nobody
+`rastermuxd` sends one every three seconds regardless, which is what bounds how long a pixel nobody
 noticed going wrong can stay wrong.
 
 Two other things streaming does not control, exactly as with Art-Net: **brightness** (including

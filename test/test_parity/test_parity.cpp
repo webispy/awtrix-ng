@@ -1,6 +1,6 @@
 // Dump the exact pixels the built-in apps draw, as a fixture for a port to replay.
 //
-// `pixelwire` reimplements Time, Temperature and Humidity so the same panel can be driven either by
+// RasterMux reimplements Time, Temperature and Humidity so the same panel can be driven either by
 // this firmware's own apps or over the cable, and "the same" has to mean the same pixels rather
 // than the same idea. So this renders them here, with the real font and settled inputs, and prints
 // the canvas. The port replays the printed frames and compares.
