@@ -134,7 +134,8 @@ def cmd_bench(args) -> int:
             for x in range(WIDTH):
                 v = (x * 8 + phase * 16) % 256
                 frame.append((v, (v * 2) % 256, 255 - v))
-        frames.append(frame)
+        # Encoded once, up front: the loop below is measuring the cable, not this encoder.
+        frames.append(encode_full(frame))
 
     with open_link(args) as link:
         sent = 0
@@ -142,15 +143,15 @@ def cmd_bench(args) -> int:
         deadline = start + args.seconds
         seq = 0
         while not STOP and time.monotonic() < deadline:
-            # Full frames on purpose: this measures the worst case, 768 bytes every frame.
-            link.frame(encode_full(frames[sent % len(frames)]), seq)
+            # Full frames on purpose: this measures the worst case, every pixel every frame.
+            link.frame(frames[sent % len(frames)], seq)
             sent += 1
             seq += 1
             for reply in link.drain():
                 print(f"  {reply}", file=sys.stderr)
         elapsed = time.monotonic() - start
         print(f"host sent {sent} frames in {elapsed:.1f}s = {sent / elapsed:.1f} fps "
-              f"({sent * 768 / elapsed / 1024:.1f} KiB/s payload)")
+              f"({sent * len(frames[0]) / elapsed / 1024:.1f} KiB/s payload)")
         # Let the last stats line and the hold window land before the port closes.
         time.sleep(0.3)
         for reply in link.drain():

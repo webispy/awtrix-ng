@@ -69,20 +69,21 @@ never changes what is on screen.
 ## Throughput
 
 8-N-1 spends ten bits per byte, so 115200 carries 11,520 bytes per second and a full 32x8 frame is
-768 of them. Measured on a TC001: **13.6 fps** of full frames, no drops.
+515 of them: two per pixel as RGB565, a layout byte and a checksum. Measured on a TC001:
+**20.3 fps** of full frames, no drops.
 
-The client picks the cheaper encoding for every frame - a full frame, or a delta listing only the
-pixels that changed - so what you actually get depends on the content. Scrolling text changes one
-column's worth per frame and runs far above the full-frame ceiling; a video would not. A still
-image costs five bytes per frame, because the delta rewrites one pixel with the value it already
-has just to keep the hold window alive.
+`encode_frame` picks the smallest of the three layouts for every frame - every pixel, an index per
+changed pixel, or a bitmap of which ones changed - so what you actually get depends on the
+content. Scrolling text changes one column's worth per frame and runs far above the full-frame
+ceiling; a video would not. A still image costs three bytes per frame: an index frame with no
+records, which changes nothing and keeps the hold window alive.
 
 `bench` sends full frames deliberately, to measure the worst case, and prints both what the host
 managed and what the device counted:
 
 ```
-  {"stat":"stream","fps":13,"frames":100,"gaps":0,"bad":0}
-host sent 149 frames in 10.9s = 13.6 fps (10.2 KiB/s payload)
+  {"stat":"stream","fps":20,"frames":100,"gaps":0,"bad":0}
+host sent 221 frames in 10.9s = 20.3 fps (10.2 KiB/s payload)
 ```
 
 `gaps` is the number of breaks in the frame numbering - the only way this cable can report a lost

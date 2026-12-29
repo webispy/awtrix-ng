@@ -231,18 +231,17 @@ class Link:
 
     # ---- pixel streaming -------------------------------------------------------------
 
-    def frame(self, payload: bytes, seq: int, delta: bool = False) -> None:
-        self._write(frame_header(seq, len(payload), delta) + payload)
+    def frame(self, payload: bytes, seq: int) -> None:
+        self._write(frame_header(seq, len(payload)) + payload)
 
 
-def frame_header(seq: int, length: int, delta: bool = False) -> bytes:
-    """The ASCII announcement that precedes a frame's bytes: `!F<seq>:<len>\n`.
+def frame_header(seq: int, length: int) -> bytes:
+    """The ASCII announcement that precedes a frame's bytes: `!P<seq>:<len>\n`.
 
     Separate from writing it so the format can be checked without a port to write to - the payload
     encoders below are already testable, and this was the one part of the wire that was not.
     """
-    kind = "D" if delta else "F"
-    return f"!{kind}{seq % 10000}:{length}\n".encode()
+    return f"!P{seq % 10000}:{length}\n".encode()
 
 
 def split_lines(buf: bytes) -> tuple[list[str], bytes]:
@@ -270,25 +269,55 @@ def reply_payload(line: str) -> str | None:
     return None
 
 
+# How a payload spells its pixels out; the byte every payload starts with.
+LAYOUT_FULL, LAYOUT_INDEX, LAYOUT_MASK = 0, 1, 2
+
+
+def crc16(data: bytes) -> int:
+    """CRC-16/CCITT-FALSE, the checksum every payload ends with. 0x29b1 over b"123456789"."""
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+    return crc
+
+
+def rgb565(px: tuple[int, int, int]) -> bytes:
+    r, g, b = px
+    return (((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)).to_bytes(2, "little")
+
+
+def _sealed(layout: int, data: bytes) -> bytes:
+    body = bytes([layout]) + data
+    return body + crc16(body).to_bytes(2, "little")
+
+
 def encode_full(pixels: list[tuple[int, int, int]]) -> bytes:
-    return bytes(c for px in pixels for c in px)
+    return _sealed(LAYOUT_FULL, b"".join(rgb565(px) for px in pixels))
 
 
-def encode_delta(
+def encode_frame(
     pixels: list[tuple[int, int, int]], previous: list[tuple[int, int, int]] | None
-) -> tuple[bytes, bool]:
-    """Returns (payload, is_delta), picking whichever encoding is smaller on this frame."""
-    full = encode_full(pixels)
+) -> bytes:
+    """The smallest payload that turns `previous` into `pixels`.
+
+    Compared after the reduction to RGB565, since that is what the panel holds: two colours that
+    differ only in the bits the wire drops are the same pixel to it.
+    """
+    now = [rgb565(px) for px in pixels]
     if previous is None or len(previous) != len(pixels):
-        return full, False
-    out = bytearray()
-    for i, (px, was) in enumerate(zip(pixels, previous)):
-        if px != was:
-            out += i.to_bytes(2, "little") + bytes(px)
-    if not out:
-        # Nothing moved, but the panel's hold window still needs feeding, so rewrite one pixel with
-        # the value it already has: five bytes instead of a redundant 768.
-        return (0).to_bytes(2, "little") + bytes(pixels[0]), True
-    if len(out) >= len(full):
-        return full, False
-    return bytes(out), True
+        return _sealed(LAYOUT_FULL, b"".join(now))
+    changed = [i for i, (px, was) in enumerate(zip(now, map(rgb565, previous))) if px != was]
+    # An index frame with no records is how a sender says "nothing changed, but the panel is still
+    # mine": three bytes that keep the hold window open.
+    best = _sealed(LAYOUT_FULL, b"".join(now))
+    if len(pixels) <= 256:
+        index = _sealed(LAYOUT_INDEX, b"".join(bytes([i]) + now[i] for i in changed))
+        if len(index) < len(best):
+            best = index
+    bitmap = bytearray((len(pixels) + 7) // 8)
+    for i in changed:
+        bitmap[i // 8] |= 1 << (i % 8)
+    mask = _sealed(LAYOUT_MASK, bytes(bitmap) + b"".join(now[i] for i in changed))
+    return mask if len(mask) < len(best) else best
