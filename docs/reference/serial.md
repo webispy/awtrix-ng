@@ -42,7 +42,7 @@ The reply carries the ordinary [error envelope](errors.md) when something is wro
 
 ```text
 cmd/notify {"text":}
-<<{"error":{"code":"invalidJson","message":"payload is not valid JSON"}}
+<<{"error":{"code":"invalidJson","message":"invalid JSON"}}
 ```
 
 Anything **not** starting with `<<` is log output, including the ROM's own boot messages. A reader
